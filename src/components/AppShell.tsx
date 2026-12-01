@@ -429,7 +429,8 @@ export function AppShell({
           </div>
         </header>
 
-        <main className="mx-auto max-w-[1400px] px-3 py-4 sm:px-6 sm:py-6">
+        {/* ✅ PERUBAHAN HANYA DI SINI: hapus `mx-auto max-w-[1400px]` → jadi `w-full` */}
+        <main className="w-full px-3 py-4 sm:px-6 sm:py-6">
           {/* HERO — navy (default) atau soft blue */}
           {isSoft ? (
             <section className="relative mb-5 overflow-hidden rounded-2xl border border-primary/15 bg-[#e8f1fb] text-foreground shadow-[var(--shadow-card)]">
