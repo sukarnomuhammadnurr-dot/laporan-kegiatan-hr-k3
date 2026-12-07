@@ -78,48 +78,19 @@ type FilterStatus =
   | "perlu_revisi";
 
 /* =========================================================
-   HELPER BULAN
+   HELPER TANGGAL (WIT / Asia/Jayapura)
 ========================================================= */
 
-function bulanIni() {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-}
-
-function awalBulan(yyyymm: string) {
-  return `${yyyymm}-01`;
-}
-
-function akhirBulan(yyyymm: string) {
-  const [y, m] = yyyymm.split("-").map(Number);
-  const last = new Date(y!, m!, 0).getDate();
-  return `${yyyymm}-${String(last).padStart(2, "0")}`;
-}
-
-function labelBulan(yyyymm: string) {
-  const [y, m] = yyyymm.split("-").map(Number);
-  return new Date(y!, (m ?? 1) - 1, 1).toLocaleDateString("id-ID", {
-    month: "long",
+// Mendapatkan string YYYY-MM-DD berdasarkan zona waktu WIT (Maluku Utara)
+function getTanggalHariIniWIT() {
+  const formatter = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jayapura",
     year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
   });
-}
-
-function labelBulanPendek(yyyymm: string) {
-  const [y, m] = yyyymm.split("-").map(Number);
-  return new Date(y!, (m ?? 1) - 1, 1).toLocaleDateString("id-ID", {
-    month: "short",
-    year: "numeric",
-  });
-}
-
-function listBulan(startYear = 2026, endYear = 2040) {
-  const result: string[] = [];
-  for (let y = endYear; y >= startYear; y--) {
-    for (let m = 12; m >= 1; m--) {
-      result.push(`${y}-${String(m).padStart(2, "0")}`);
-    }
-  }
-  return result;
+  // en-CA menghasilkan format YYYY-MM-DD secara default
+  return formatter.format(new Date());
 }
 
 function formatTanggal(value: string | null | undefined) {
@@ -505,7 +476,11 @@ function BarChart({ reports }: { reports: ReportWithTrainer[] }) {
             key={key}
             className="min-w-0 flex-1 text-center text-[11px] text-muted-foreground"
           >
-            {labelBulanPendek(key)}
+            {/* Menggunakan label bulan dari key (YYYY-MM) */}
+            {new Date(`${key}-01T00:00:00`).toLocaleDateString("id-ID", {
+              month: "short",
+              year: "numeric",
+            })}
           </div>
         ))}
       </div>
@@ -839,9 +814,12 @@ function LaporanBulananPage() {
   const { isStaff, isTrainer, trainer, loading } = useCurrentUser();
   const qc = useQueryClient();
 
-  const [bulan, setBulan] = useState<string>(bulanIni());
-  const [dari, setDari] = useState("");
-  const [sampai, setSampai] = useState("");
+  // Menggunakan tanggal hari ini (WIT) untuk default filter
+  const todayWIT = getTanggalHariIniWIT();
+  
+  // State filter tanggal
+  const [dari, setDari] = useState(todayWIT);
+  const [sampai, setSampai] = useState(todayWIT);
   const [status, setStatus] = useState<FilterStatus>("semua");
   const [jenisKegiatan, setJenisKegiatan] = useState("semua");
   const [cari, setCari] = useState("");
@@ -863,8 +841,8 @@ function LaporanBulananPage() {
 
   const brandingLogo = useBrandingUrl("logo");
 
-  const dariEfektif = dari || awalBulan(bulan);
-  const sampaiEfektif = sampai || akhirBulan(bulan);
+  const dariEfektif = dari;
+  const sampaiEfektif = sampai;
 
   const {
     data: reports = [],
@@ -890,8 +868,6 @@ function LaporanBulananPage() {
         cari: cari.trim() || null,
       }),
   });
-
-  const daftarBulan = useMemo(() => listBulan(2026, 2040), []);
 
   const jenisOptions = useMemo(() => {
     const values = new Set<string>();
@@ -953,9 +929,8 @@ function LaporanBulananPage() {
   }, [filteredReports]);
 
   const resetFilter = () => {
-    setBulan(bulanIni());
-    setDari("");
-    setSampai("");
+    setDari(todayWIT);
+    setSampai(todayWIT);
     setStatus("semua");
     setJenisKegiatan("semua");
     setCari("");
@@ -963,12 +938,11 @@ function LaporanBulananPage() {
   };
 
   const hasFilter =
-    dari ||
-    sampai ||
+    dari !== todayWIT ||
+    sampai !== todayWIT ||
     status !== "semua" ||
     jenisKegiatan !== "semua" ||
-    cari ||
-    bulan !== bulanIni();
+    cari !== "";
 
   const hapusMutation = useMutation({
     mutationFn: async (report: ReportWithTrainer) => {
@@ -1012,10 +986,15 @@ function LaporanBulananPage() {
       return null;
     }
 
-    const bulanFinal = bulan;
+    // Ambil YYYY-MM dari dariEfektif
+    const bulanFinal = dariEfektif.slice(0, 7); 
 
+    // Filter pakai rentang tanggal yang dipilih
     const laporanPeriode = filteredReports
-      .filter((r) => r.tanggal_kegiatan?.startsWith(bulanFinal))
+      .filter((r) => {
+        if (!r.tanggal_kegiatan) return false;
+        return r.tanggal_kegiatan >= dariEfektif && r.tanggal_kegiatan <= sampaiEfektif;
+      })
       .sort((a, b) => {
         const tA = a.tanggal_kegiatan || "";
         const tB = b.tanggal_kegiatan || "";
@@ -1026,7 +1005,7 @@ function LaporanBulananPage() {
       });
 
     if (laporanPeriode.length === 0) {
-      toast.error(`Tidak ada laporan pada periode ${labelBulan(bulanFinal)}.`);
+      toast.error(`Tidak ada laporan pada rentang tanggal yang dipilih.`);
       return null;
     }
 
@@ -1092,7 +1071,6 @@ function LaporanBulananPage() {
     let noUrut = 1;
     const tbodyHtml = tanggalList
       .map(([, tglList]) => {
-        // HITUNG HADIR GABUNGAN PER TANGGAL (A + B, atau AB)
         const hadirPerKelas: Record<string, number> = {};
         for (const l of tglList) {
           const tipe = parseTipeKelas(l.kelas);
@@ -1189,10 +1167,8 @@ function LaporanBulananPage() {
       })
       .join("");
 
-    // Total hadir pakai logika pintar
     const totalHadirTrainer = hitungTotalHadirPintar(laporanPeriode);
 
-    // Total durasi
     const totalMenit = laporanPeriode.reduce(
       (sum, r) => sum + hitungDurasiMenit(r.jam_mulai, r.jam_selesai),
       0,
@@ -1328,7 +1304,7 @@ function LaporanBulananPage() {
       </div>
       <div class="header-right">
         <div class="lbl">LAPORAN BULANAN</div>
-        <div class="val">${escapeHtml(bulanLabel)}</div>
+        <div class="val">${escapeHtml(formatTanggal(dariEfektif))} s/d ${escapeHtml(formatTanggal(sampaiEfektif))}</div>
       </div>
     </div>
     <div class="divider"></div>
@@ -1391,7 +1367,7 @@ function LaporanBulananPage() {
     </div>
 
     <div class="footer">
-      <span>Periode: <strong>${escapeHtml(bulanLabel)}</strong></span>
+      <span>Periode: <strong>${escapeHtml(formatTanggal(dariEfektif))} s/d ${escapeHtml(formatTanggal(sampaiEfektif))}</strong></span>
       <span>Dicetak: <strong>${escapeHtml(
         new Date().toLocaleDateString("id-ID", {
           day: "2-digit",
@@ -1512,8 +1488,8 @@ function LaporanBulananPage() {
           <div>
             <p className="font-semibold">Filter Laporan</p>
             <p className="text-xs text-muted-foreground">
-              Silahkan menggunakan kolom filter di bawah ini untuk melihat data
-              yang diinginkan.
+              Silahkan gunakan kolom filter di bawah ini untuk melihat data yang
+              diinginkan.
             </p>
           </div>
           {hasFilter ? (
@@ -1524,31 +1500,8 @@ function LaporanBulananPage() {
           ) : null}
         </div>
 
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-6">
-          <div className="space-y-1.5">
-            <p className="text-xs font-medium text-muted-foreground">Bulan</p>
-           <Select 
-  value={bulan} 
-  onValueChange={(v) => { 
-    setBulan(v); 
-    setDari("");       // ← Reset tanggal dari
-    setSampai("");     // ← Reset tanggal sampai
-    setHalaman(1); 
-  }}
->
-              <SelectTrigger>
-                <SelectValue placeholder="Pilih bulan" />
-              </SelectTrigger>
-              <SelectContent>
-                {daftarBulan.map((b) => (
-                  <SelectItem key={b} value={b}>
-                    {labelBulan(b)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
+        {/* Grid cols disesuaikan dari 6 ke 5 karena filter Bulan hilang */}
+        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-5">
           <div className="space-y-1.5">
             <p className="text-xs font-medium text-muted-foreground">
               Dari tanggal
@@ -1624,9 +1577,6 @@ function LaporanBulananPage() {
         <p className="mt-3 text-xs text-muted-foreground">
           Menampilkan periode: <strong>{formatTanggal(dariEfektif)}</strong> s/d{" "}
           <strong>{formatTanggal(sampaiEfektif)}</strong>
-          {!dari && !sampai ? (
-            <span> (bulan {labelBulan(bulan)})</span>
-          ) : null}
         </p>
       </Panel>
 
@@ -1634,7 +1584,7 @@ function LaporanBulananPage() {
         <StatCard
           title="Total Laporan"
           value={stats.total}
-          description="Laporan masuk bulan ini"
+          description="Laporan masuk pada periode ini"
           icon={FileText}
           tone="blue"
         />
@@ -1686,7 +1636,9 @@ function LaporanBulananPage() {
               <p className="text-xs font-medium text-muted-foreground">
                 Periode
               </p>
-              <p className="mt-0.5 text-sm font-semibold">{labelBulan(bulan)}</p>
+              <p className="mt-0.5 text-sm font-semibold">
+                {formatTanggal(dariEfektif)} s/d {formatTanggal(sampaiEfektif)}
+              </p>
             </div>
           </div>
         </Panel>
@@ -1765,8 +1717,7 @@ function LaporanBulananPage() {
             <div>
               <p className="font-semibold">Daftar Laporan</p>
               <p className="text-xs text-muted-foreground">
-                {filteredReports.length.toLocaleString("id-ID")} laporan pada{" "}
-                {labelBulan(bulan)}
+                {filteredReports.length.toLocaleString("id-ID")} laporan pada periode ini
               </p>
             </div>
           </div>
@@ -1798,7 +1749,7 @@ function LaporanBulananPage() {
             </div>
             <p className="mt-4 font-semibold">Belum ada laporan</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              Tidak ada laporan pada periode {labelBulan(bulan)}.
+              Tidak ada laporan pada periode yang dipilih.
             </p>
           </div>
         ) : (
