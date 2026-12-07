@@ -81,39 +81,17 @@ type FilterStatus =
   | "terverifikasi"
   | "perlu_revisi";
 
-/* ============ HELPER BULAN ============ */
+/* ============ HELPER TANGGAL (WIT / Asia/Jayapura) ============ */
 
-function bulanIni() {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-}
-
-function awalBulan(yyyymm: string) {
-  return `${yyyymm}-01`;
-}
-
-function akhirBulan(yyyymm: string) {
-  const [y, m] = yyyymm.split("-").map(Number);
-  const last = new Date(y!, m!, 0).getDate();
-  return `${yyyymm}-${String(last).padStart(2, "0")}`;
-}
-
-function labelBulan(yyyymm: string) {
-  const [y, m] = yyyymm.split("-").map(Number);
-  return new Date(y!, (m ?? 1) - 1, 1).toLocaleDateString("id-ID", {
-    month: "long",
+// Mendapatkan string YYYY-MM-DD berdasarkan zona waktu WIT (Maluku Utara)
+function getTanggalHariIniWIT() {
+  const formatter = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jayapura",
     year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
   });
-}
-
-function listBulan(startYear = 2026, endYear = 2040) {
-  const result: string[] = [];
-  for (let y = endYear; y >= startYear; y--) {
-    for (let m = 12; m >= 1; m--) {
-      result.push(`${y}-${String(m).padStart(2, "0")}`);
-    }
-  }
-  return result;
+  return formatter.format(new Date());
 }
 
 function formatTanggal(value: string | null | undefined) {
@@ -611,9 +589,11 @@ function MonitoringLaporanPage() {
   const { isStaff, isTrainer, trainer, loading, user } = useCurrentUser();
   const qc = useQueryClient();
 
-  const [bulan, setBulan] = useState<string>(bulanIni());
-  const [dari, setDari] = useState("");
-  const [sampai, setSampai] = useState("");
+  // Menggunakan tanggal hari ini (WIT) untuk default filter
+  const todayWIT = getTanggalHariIniWIT();
+
+  const [dari, setDari] = useState(todayWIT);
+  const [sampai, setSampai] = useState(todayWIT);
   const [trainerFilter, setTrainerFilter] = useState("semua");
   const [status, setStatus] = useState<FilterStatus>("semua");
   const [jenisKegiatan, setJenisKegiatan] = useState("semua");
@@ -646,8 +626,8 @@ function MonitoringLaporanPage() {
     queryFn: fetchTrainers,
   });
 
-  const dariEfektif = dari || awalBulan(bulan);
-  const sampaiEfektif = sampai || akhirBulan(bulan);
+  const dariEfektif = dari;
+  const sampaiEfektif = sampai;
 
   const {
     data: reports = [],
@@ -680,8 +660,6 @@ function MonitoringLaporanPage() {
         cari: cari.trim() || null,
       }),
   });
-
-  const daftarBulan = useMemo(() => listBulan(2026, 2040), []);
 
   const jenisOptions = useMemo(() => {
     const values = new Set<string>();
@@ -724,9 +702,8 @@ function MonitoringLaporanPage() {
   }, [filteredReports]);
 
   const resetFilter = () => {
-    setBulan(bulanIni());
-    setDari("");
-    setSampai("");
+    setDari(todayWIT);
+    setSampai(todayWIT);
     setTrainerFilter("semua");
     setStatus("semua");
     setJenisKegiatan("semua");
@@ -735,13 +712,12 @@ function MonitoringLaporanPage() {
   };
 
   const hasFilter =
-    dari ||
-    sampai ||
+    dari !== todayWIT ||
+    sampai !== todayWIT ||
     trainerFilter !== "semua" ||
     status !== "semua" ||
     jenisKegiatan !== "semua" ||
-    cari ||
-    bulan !== bulanIni();
+    cari !== "";
 
   const verifikasiMutation = useMutation({
     mutationFn: async ({
@@ -857,10 +833,13 @@ function MonitoringLaporanPage() {
       return null;
     }
 
-    const bulanFinal = bulan;
+    const bulanFinal = dariEfektif.slice(0, 7);
 
     const laporanPeriode = filteredReports
-      .filter((r) => r.tanggal_kegiatan?.startsWith(bulanFinal))
+      .filter((r) => {
+        if (!r.tanggal_kegiatan) return false;
+        return r.tanggal_kegiatan >= dariEfektif && r.tanggal_kegiatan <= sampaiEfektif;
+      })
       .sort((a, b) => {
         const tA = a.tanggal_kegiatan || "";
         const tB = b.tanggal_kegiatan || "";
@@ -871,7 +850,7 @@ function MonitoringLaporanPage() {
       });
 
     if (laporanPeriode.length === 0) {
-      toast.error(`Tidak ada laporan pada periode ${labelBulan(bulanFinal)}.`);
+      toast.error(`Tidak ada laporan pada rentang tanggal yang dipilih.`);
       return null;
     }
 
@@ -910,8 +889,6 @@ function MonitoringLaporanPage() {
       logoDataUrl = await urlToDataUrlWithTimeout(brandingLogo);
     }
 
-    const bulanLabel = namaBulan(bulanFinal);
-
     const byTrainer = new Map<string, ReportWithTrainer[]>();
     for (const r of laporanPeriode) {
       const key = r.trainer_id || "tanpa-trainer";
@@ -947,10 +924,9 @@ function MonitoringLaporanPage() {
         }
         const tanggalList = [...byTanggal.entries()].sort(([a], [b]) => a.localeCompare(b));
 
-                let noUrut = 1;
+        let noUrut = 1;
         const tbodyHtml = tanggalList
           .map(([, tglList]) => {
-            // HITUNG HADIR GABUNGAN PER TANGGAL (A + B, atau AB)
             const hadirPerKelas: Record<string, number> = {};
             for (const l of tglList) {
               const tipe = parseTipeKelas(l.kelas);
@@ -1058,8 +1034,8 @@ function MonitoringLaporanPage() {
                 </div>
               </div>
               <div class="header-right">
-                <div class="lbl">LAPORAN BULANAN</div>
-                <div class="val">${escapeHtml(bulanLabel)}</div>
+                <div class="lbl">MONITORING LAPORAN</div>
+                <div class="val">${escapeHtml(formatTanggal(dariEfektif))} s/d ${escapeHtml(formatTanggal(sampaiEfektif))}</div>
               </div>
             </div>
             <div class="divider"></div>
@@ -1122,7 +1098,7 @@ function MonitoringLaporanPage() {
             </div>
 
             <div class="footer">
-              <span>Trainer ${trainerIdx + 1} dari ${totalTrainer} &nbsp;|&nbsp; Periode: <strong>${escapeHtml(bulanLabel)}</strong></span>
+              <span>Trainer ${trainerIdx + 1} dari ${totalTrainer} &nbsp;|&nbsp; Periode: <strong>${escapeHtml(formatTanggal(dariEfektif))} s/d ${escapeHtml(formatTanggal(sampaiEfektif))}</strong></span>
               <span>Dicetak: <strong>${escapeHtml(new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" }))}</strong></span>
             </div>
           </section>
@@ -1135,7 +1111,7 @@ function MonitoringLaporanPage() {
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <title>Laporan Bulanan K3 — ${escapeHtml(bulanLabel)}</title>
+  <title>Monitoring Laporan K3 — ${escapeHtml(formatTanggal(dariEfektif))} s/d ${escapeHtml(formatTanggal(sampaiEfektif))}</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -1256,7 +1232,7 @@ function MonitoringLaporanPage() {
 </html>
     `;
 
-    return { html, fileName: `Laporan-Bulanan-K3-${bulanFinal}` };
+    return { html, fileName: `Monitoring-Laporan-K3-${bulanFinal}` };
   }
 
   async function previewPDF() {
@@ -1336,7 +1312,7 @@ function MonitoringLaporanPage() {
       actions={
         <Button variant="outline" onClick={previewPDF} disabled={filteredReports.length === 0 || pdfBuilding}>
           <Download className="mr-2 size-4" />
-          {pdfBuilding ? "Menyiapkan…" : "Download Laporan Bulanan"}
+          {pdfBuilding ? "Menyiapkan…" : "Download Laporan"}
         </Button>
       }
     >
@@ -1366,22 +1342,8 @@ function MonitoringLaporanPage() {
           ) : null}
         </div>
 
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-7">
-          <div className="space-y-1.5">
-            <p className="text-xs font-medium text-muted-foreground">Bulan</p>
-            <Select 
-  value={bulan} 
-  onValueChange={(v) => { 
-    setBulan(v); 
-    setDari("");       // ← Reset tanggal dari
-    setSampai("");     // ← Reset tanggal sampai
-    setHalaman(1); 
-  }}
->
-              <SelectTrigger><SelectValue placeholder="Pilih bulan" /></SelectTrigger>
-              <SelectContent>{daftarBulan.map((b) => (<SelectItem key={b} value={b}>{labelBulan(b)}</SelectItem>))}</SelectContent>
-            </Select>
-          </div>
+        {/* Grid cols disesuaikan dari 7 ke 6 karena filter Bulan hilang */}
+        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-6">
           <div className="space-y-1.5">
             <p className="text-xs font-medium text-muted-foreground">Dari tanggal</p>
             <Input type="date" value={dari} onChange={(e) => { setDari(e.target.value); setHalaman(1); }} />
@@ -1435,7 +1397,6 @@ function MonitoringLaporanPage() {
 
         <p className="mt-3 text-xs text-muted-foreground">
           Menampilkan periode: <strong>{formatTanggal(dariEfektif)}</strong> s/d <strong>{formatTanggal(sampaiEfektif)}</strong>
-          {!dari && !sampai ? <span> (bulan {labelBulan(bulan)})</span> : null}
         </p>
       </Panel>
 
@@ -1461,7 +1422,9 @@ function MonitoringLaporanPage() {
             <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary"><CalendarDays className="size-5" /></div>
             <div>
               <p className="text-xs text-muted-foreground">Periode Monitoring</p>
-              <p className="text-sm font-semibold">{labelBulan(bulan)}</p>
+              <p className="text-sm font-semibold">
+                {formatTanggal(dariEfektif)} s/d {formatTanggal(sampaiEfektif)}
+              </p>
             </div>
           </div>
         </Panel>
@@ -1516,10 +1479,10 @@ function MonitoringLaporanPage() {
         <div className="flex flex-col gap-3 border-b border-border px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="font-semibold">Daftar Laporan</p>
-            <p className="text-xs text-muted-foreground">{filteredReports.length.toLocaleString("id-ID")} laporan ditemukan · periode {labelBulan(bulan)}</p>
+            <p className="text-xs text-muted-foreground">{filteredReports.length.toLocaleString("id-ID")} laporan ditemukan</p>
           </div>
           <Button size="sm" variant="outline" onClick={previewPDF} disabled={filteredReports.length === 0 || pdfBuilding}>
-            <Download className="mr-2 size-4" />{pdfBuilding ? "Menyiapkan…" : "Download Bulanan"}
+            <Download className="mr-2 size-4" />{pdfBuilding ? "Menyiapkan…" : "Download Laporan"}
           </Button>
         </div>
 
@@ -1531,7 +1494,7 @@ function MonitoringLaporanPage() {
           <div className="p-12 text-center">
             <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-muted"><FileText className="size-5 text-muted-foreground" /></div>
             <p className="mt-4 font-semibold">Belum ada laporan</p>
-            <p className="mt-1 text-sm text-muted-foreground">Tidak ada laporan pada periode {labelBulan(bulan)}.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Tidak ada laporan pada periode yang dipilih.</p>
             {hasFilter ? <Button className="mt-4" variant="outline" size="sm" onClick={resetFilter}><RefreshCcw className="mr-2 size-4" />Reset Filter</Button> : null}
           </div>
         ) : (
@@ -1628,7 +1591,7 @@ function MonitoringLaporanPage() {
         <div className="fixed inset-0 z-50 flex flex-col bg-black/70 backdrop-blur-sm">
           <div className="flex items-center justify-between border-b border-white/10 bg-background/95 px-5 py-3">
             <div>
-              <p className="text-sm font-semibold">Preview Laporan Bulanan</p>
+              <p className="text-sm font-semibold">Preview Laporan</p>
               <p className="text-xs text-muted-foreground">{pdfFileName}.pdf</p>
             </div>
             <Button size="icon" variant="outline" onClick={closePdfPreview}><X className="size-4" /></Button>
