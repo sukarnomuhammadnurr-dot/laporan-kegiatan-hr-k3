@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { useSession } from "@/hooks/useAuth";
 import { lovable } from "@/integrations/lovable/index";
 import { supabase } from "@/integrations/supabase/client";
+import { useBrandingUrl } from "@/lib/branding";
 
 export const Route = createFileRoute("/masuk")({
   head: () => ({
@@ -48,9 +49,35 @@ function GoogleIcon() {
   );
 }
 
+function BrandLogo({ logoUrl, size = "md" }: { logoUrl: string | null; size?: "sm" | "md" }) {
+  const dim = size === "sm" ? "size-10" : "size-11";
+  if (logoUrl) {
+    return (
+      <div
+        className={`grid ${dim} shrink-0 place-items-center overflow-hidden rounded-xl bg-white/95 p-1.5 shadow-sm ring-1 ring-white/40 transition-transform duration-300 hover:scale-105`}
+      >
+        <img
+          src={logoUrl}
+          alt="Logo Perusahaan"
+          className="h-full w-full object-contain"
+        />
+      </div>
+    );
+  }
+  return (
+    <div
+      className={`grid ${dim} shrink-0 place-items-center rounded-xl bg-white/15 text-sm font-bold tracking-wide text-white ring-1 ring-white/25 backdrop-blur-sm`}
+    >
+      IW
+    </div>
+  );
+}
+
 function Masuk() {
   const navigate = useNavigate();
   const { session, loading } = useSession();
+  const logoUrl = useBrandingUrl("logo");
+
   const [mode, setMode] = useState<"masuk" | "daftar">("masuk");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -62,6 +89,26 @@ function Masuk() {
   useEffect(() => {
     if (!loading && session) navigate({ to: "/dashboard", replace: true });
   }, [session, loading, navigate]);
+
+  // Sinkronkan favicon tab browser dengan logo yang diatur di sistem
+  useEffect(() => {
+    if (!logoUrl) return;
+    let iconLink = document.querySelector<HTMLLinkElement>("link[rel~='icon']");
+    if (!iconLink) {
+      iconLink = document.createElement("link");
+      iconLink.rel = "icon";
+      document.head.appendChild(iconLink);
+    }
+    iconLink.href = logoUrl;
+
+    document
+      .querySelectorAll<HTMLLinkElement>(
+        "link[rel='icon'], link[rel='shortcut icon'], link[rel='apple-touch-icon']",
+      )
+      .forEach((el) => {
+        el.href = logoUrl;
+      });
+  }, [logoUrl]);
 
   function terjemahkan(err: unknown, daftar: boolean): string {
     const msg = err instanceof Error ? err.message.toLowerCase() : "";
@@ -154,27 +201,50 @@ function Masuk() {
 
   return (
     <div className="relative flex min-h-screen flex-col bg-[#F8FAFC] lg:flex-row">
-      {/* MOBILE HEADER MELENGKUNG (tampil di layar kecil) */}
+      <style>{`
+        @keyframes iwipFadeUp {
+          from { opacity: 0; transform: translateY(14px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes iwipFieldIn {
+          from { opacity: 0; transform: translateY(-6px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes iwipFloat {
+          0%, 100% { transform: translateY(0px); }
+          50% { transform: translateY(-6px); }
+        }
+        .animate-iwip-fade-up {
+          animation: iwipFadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .animate-iwip-fade-up-delay {
+          animation: iwipFadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+        }
+        .animate-iwip-field {
+          animation: iwipFieldIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .animate-iwip-float {
+          animation: iwipFloat 6s ease-in-out infinite;
+        }
+      `}</style>
+
+      {/* MOBILE HEADER MELENGKUNG */}
       <div className="relative overflow-hidden bg-gradient-to-br from-[#004999] via-[#0069C0] to-[#0089DF] px-6 pt-8 pb-16 text-white lg:hidden">
-        <div className="relative z-10 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/15 text-xs font-bold ring-1 ring-white/25 backdrop-blur-sm">
-              IW
-            </div>
-            <div>
-              <p className="text-sm font-semibold leading-tight">Laporan Kegiatan Trainer K3</p>
-              <p className="text-[11px] font-medium tracking-wider text-sky-100 uppercase">
-                PT IWIP • HSE
-              </p>
-            </div>
+        <div className="relative z-10 flex items-center gap-3 animate-iwip-fade-up">
+          <BrandLogo logoUrl={logoUrl} size="sm" />
+          <div>
+            <p className="text-sm font-semibold leading-tight">Laporan Kegiatan Trainer K3</p>
+            <p className="text-[11px] font-medium tracking-wider text-sky-100 uppercase">
+              PT IWIP • HRD K3
+            </p>
           </div>
         </div>
 
-        <div className="relative z-10 mt-5 flex justify-center">
+        <div className="relative z-10 mt-5 flex justify-center animate-iwip-fade-up-delay">
           <img
             src="/k3-training-report.png"
             alt="Ilustrasi Training dan Laporan K3"
-            className="h-44 w-auto object-contain drop-shadow-xl"
+            className="animate-iwip-float h-44 w-auto object-contain drop-shadow-xl"
           />
         </div>
 
@@ -194,7 +264,6 @@ function Masuk() {
 
       {/* PANEL KIRI DESKTOP DENGAN LENGKUNGAN ORGANIK */}
       <div className="relative hidden w-[50%] flex-col justify-between overflow-hidden bg-[#F8FAFC] p-10 text-white lg:flex xl:p-14">
-        {/* Background Biru Melengkung Halus */}
         <svg
           className="pointer-events-none absolute inset-0 h-full w-full"
           viewBox="0 0 800 1000"
@@ -224,22 +293,20 @@ function Masuk() {
         />
 
         {/* Brand Header Kiri */}
-        <div className="relative z-10 flex items-center gap-3.5">
-          <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/15 text-sm font-bold tracking-wide text-white ring-1 ring-white/25 backdrop-blur-sm">
-            IW
-          </div>
+        <div className="relative z-10 flex items-center gap-3.5 animate-iwip-fade-up">
+          <BrandLogo logoUrl={logoUrl} size="md" />
           <div>
             <p className="text-sm font-semibold leading-tight text-white">
               Laporan Kegiatan Trainer K3
             </p>
             <p className="text-xs font-medium tracking-wider text-sky-200 uppercase">
-              PT IWIP • HSE Department
+              PT IWIP • HRD K3
             </p>
           </div>
         </div>
 
         {/* Ilustrasi Training & Laporan K3 + Headline */}
-        <div className="relative z-10 my-auto max-w-lg space-y-5 pr-12">
+        <div className="relative z-10 my-auto max-w-lg space-y-5 pr-12 animate-iwip-fade-up-delay">
           <div className="inline-flex items-center gap-2 rounded-full bg-white/12 px-3.5 py-1.5 text-xs font-medium text-sky-100 ring-1 ring-white/20 backdrop-blur-sm">
             <ShieldCheck className="size-3.5 text-emerald-300" />
             Portal Pelaporan Kegiatan Training HR K3
@@ -258,12 +325,12 @@ function Masuk() {
             <img
               src="/k3-training-report.png"
               alt="Ilustrasi Training dan Laporan K3"
-              className="w-full max-w-[380px] object-contain drop-shadow-[0_20px_35px_rgba(0,0,0,0.28)]"
+              className="animate-iwip-float w-full max-w-[380px] object-contain drop-shadow-[0_20px_35px_rgba(0,0,0,0.28)]"
             />
           </div>
         </div>
 
-{/* Footer Kiri */}
+        {/* Footer Kiri */}
         <div className="relative z-10 space-y-0.5">
           <p className="text-xs text-sky-100/75">
             © {new Date().getFullYear()} PT IWIP • Sistem Laporan Kegiatan Trainer K3
@@ -276,17 +343,21 @@ function Masuk() {
 
       {/* PANEL KANAN — FORM MASUK / DAFTAR */}
       <div className="relative flex flex-1 flex-col justify-center px-4 py-6 sm:px-8 lg:py-10">
-        <div className="mx-auto w-full max-w-[430px]">
-          <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xl shadow-slate-900/5 sm:p-8">
-            {/* Tab Switcher Masuk / Daftar */}
-            <div className="mb-6 grid grid-cols-2 rounded-xl bg-slate-100 p-1">
+        <div className="mx-auto w-full max-w-[430px] animate-iwip-fade-up-delay">
+          <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xl shadow-slate-900/5 transition-shadow duration-300 hover:shadow-2xl hover:shadow-slate-900/[0.06] sm:p-8">
+            {/* Tab Switcher dengan Sliding Pill */}
+            <div className="relative mb-6 grid grid-cols-2 rounded-xl bg-slate-100 p-1">
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-lg bg-white shadow-sm transition-transform duration-300 ease-out ${
+                  mode === "daftar" ? "translate-x-full" : "translate-x-0"
+                }`}
+              />
               <button
                 type="button"
                 onClick={() => switchMode("masuk")}
-                className={`rounded-lg py-2 text-sm font-medium transition-all ${
-                  mode === "masuk"
-                    ? "bg-white text-slate-900 shadow-sm"
-                    : "text-slate-500 hover:text-slate-800"
+                className={`relative z-10 rounded-lg py-2 text-sm font-medium transition-colors duration-200 ${
+                  mode === "masuk" ? "text-slate-900" : "text-slate-500 hover:text-slate-800"
                 }`}
               >
                 Masuk
@@ -294,10 +365,8 @@ function Masuk() {
               <button
                 type="button"
                 onClick={() => switchMode("daftar")}
-                className={`rounded-lg py-2 text-sm font-medium transition-all ${
-                  mode === "daftar"
-                    ? "bg-white text-slate-900 shadow-sm"
-                    : "text-slate-500 hover:text-slate-800"
+                className={`relative z-10 rounded-lg py-2 text-sm font-medium transition-colors duration-200 ${
+                  mode === "daftar" ? "text-slate-900" : "text-slate-500 hover:text-slate-800"
                 }`}
               >
                 Daftar
@@ -315,13 +384,13 @@ function Masuk() {
 
             <form onSubmit={submit} className="mt-6 space-y-4">
               {mode === "daftar" && (
-                <div className="space-y-1.5">
+                <div className="space-y-1.5 animate-iwip-field">
                   <Label htmlFor="nama">Nama lengkap</Label>
                   <div className="relative">
                     <User className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
                     <Input
                       id="nama"
-                      className="h-11 rounded-xl pl-9"
+                      className="h-11 rounded-xl pl-9 transition-all duration-200"
                       value={nama}
                       onChange={(e) => setNama(e.target.value)}
                       required
@@ -338,7 +407,7 @@ function Masuk() {
                   <Input
                     id="email"
                     type="email"
-                    className="h-11 rounded-xl pl-9"
+                    className="h-11 rounded-xl pl-9 transition-all duration-200"
                     placeholder="nama@perusahaan.co.id"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -354,7 +423,7 @@ function Masuk() {
                   {mode === "masuk" && (
                     <Link
                       to="/lupa-password"
-                      className="text-xs font-medium text-[#0069C0] underline-offset-4 hover:underline"
+                      className="text-xs font-medium text-[#0069C0] underline-offset-4 transition-colors hover:text-[#004999] hover:underline"
                     >
                       Lupa password?
                     </Link>
@@ -362,7 +431,7 @@ function Masuk() {
                 </div>
                 <PasswordInput
                   id="password"
-                  className="h-11 rounded-xl"
+                  className="h-11 rounded-xl transition-all duration-200"
                   placeholder="Minimal 6 karakter"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -373,11 +442,11 @@ function Masuk() {
               </div>
 
               {mode === "daftar" && (
-                <div className="space-y-1.5">
+                <div className="space-y-1.5 animate-iwip-field">
                   <Label htmlFor="konfirmasi">Konfirmasi kata sandi</Label>
                   <PasswordInput
                     id="konfirmasi"
-                    className="h-11 rounded-xl"
+                    className="h-11 rounded-xl transition-all duration-200"
                     placeholder="Ulangi kata sandi"
                     value={konfirmasi}
                     onChange={(e) => setKonfirmasi(e.target.value)}
@@ -390,7 +459,7 @@ function Masuk() {
               {pesanError && (
                 <div
                   role="alert"
-                  className="flex items-start gap-2.5 rounded-xl border border-destructive/20 bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive"
+                  className="flex items-start gap-2.5 rounded-xl border border-destructive/20 bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive animate-iwip-field"
                 >
                   <AlertCircle className="mt-0.5 size-4 shrink-0" />
                   <div className="flex-1">
@@ -413,7 +482,7 @@ function Masuk() {
               <Button
                 type="submit"
                 size="lg"
-                className="h-11 w-full rounded-full bg-[#0069C0] font-semibold text-white hover:bg-[#0057A3]"
+                className="h-11 w-full rounded-full bg-[#0069C0] font-semibold text-white shadow-sm transition-all duration-200 hover:bg-[#0057A3] hover:shadow-md active:scale-[0.99]"
                 disabled={busy}
               >
                 {busy && <Loader2 className="mr-2 size-4 animate-spin" />}
@@ -433,7 +502,7 @@ function Masuk() {
               type="button"
               variant="outline"
               size="lg"
-              className="h-11 w-full gap-2.5 rounded-full font-medium"
+              className="h-11 w-full gap-2.5 rounded-full font-medium transition-all duration-200 hover:bg-slate-50 active:scale-[0.99]"
               onClick={masukGoogle}
               disabled={busy}
             >
