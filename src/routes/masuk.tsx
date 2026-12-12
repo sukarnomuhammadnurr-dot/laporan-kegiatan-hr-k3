@@ -242,7 +242,7 @@ function Masuk() {
         <div className="relative z-10 my-auto max-w-lg space-y-5 pr-12">
           <div className="inline-flex items-center gap-2 rounded-full bg-white/12 px-3.5 py-1.5 text-xs font-medium text-sky-100 ring-1 ring-white/20 backdrop-blur-sm">
             <ShieldCheck className="size-3.5 text-emerald-300" />
-            Portal Trainer, Admin &amp; Supervisor
+            Portal Pelaporan Kegiatan Training HR K3
           </div>
 
           <h2 className="text-3xl font-bold leading-tight tracking-tight text-white xl:text-4xl">
