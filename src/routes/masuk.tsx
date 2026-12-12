@@ -263,10 +263,15 @@ function Masuk() {
           </div>
         </div>
 
-        {/* Footer Kiri */}
-        <p className="relative z-10 text-xs text-sky-100/75">
-          © {new Date().getFullYear()} PT IWIP • Sistem Laporan Kegiatan Trainer K3
-        </p>
+{/* Footer Kiri */}
+        <div className="relative z-10 space-y-0.5">
+          <p className="text-xs text-sky-100/75">
+            © {new Date().getFullYear()} PT IWIP • Sistem Laporan Kegiatan Trainer K3
+          </p>
+          <p className="text-[11px] text-sky-100/50">
+            Developed &amp; Designed by Sukarno M. Nur
+          </p>
+        </div>
       </div>
 
       {/* PANEL KANAN — FORM MASUK / DAFTAR */}
