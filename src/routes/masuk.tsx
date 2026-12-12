@@ -2,15 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { PasswordInput } from "@/components/PasswordInput";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import {
-  AlertCircle,
-  CheckCircle2,
-  ClipboardCheck,
-  Loader2,
-  Mail,
-  ShieldCheck,
-  User,
-} from "lucide-react";
+import { AlertCircle, Loader2, Mail, ShieldCheck, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -124,7 +116,6 @@ function Masuk() {
           },
         });
         if (error) throw error;
-        // Email yang sudah terdaftar dikembalikan tanpa identitas.
         if (data.user && (data.user.identities?.length ?? 0) === 0) {
           throw new Error("already registered");
         }
@@ -162,21 +153,77 @@ function Masuk() {
   }
 
   return (
-    <div className="relative flex min-h-screen bg-background">
-      {/* Panel Kiri — Branding & Ringkasan Sistem (Desktop) */}
-      <div className="relative hidden w-[46%] flex-col justify-between overflow-hidden bg-gradient-to-br from-[#072142] via-[#0B3B75] to-[#0069C0] p-10 text-white lg:flex xl:p-14">
-        {/* Aksen Cahaya Halus */}
-        <div className="pointer-events-none absolute -top-24 -left-24 size-96 rounded-full bg-sky-400/20 blur-3xl" />
-        <div className="pointer-events-none absolute -right-24 -bottom-24 size-96 rounded-full bg-blue-300/15 blur-3xl" />
+    <div className="relative flex min-h-screen flex-col bg-[#F8FAFC] lg:flex-row">
+      {/* MOBILE HEADER MELENGKUNG (tampil di layar kecil) */}
+      <div className="relative overflow-hidden bg-gradient-to-br from-[#004999] via-[#0069C0] to-[#0089DF] px-6 pt-8 pb-16 text-white lg:hidden">
+        <div className="relative z-10 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/15 text-xs font-bold ring-1 ring-white/25 backdrop-blur-sm">
+              IW
+            </div>
+            <div>
+              <p className="text-sm font-semibold leading-tight">Laporan Kegiatan Trainer K3</p>
+              <p className="text-[11px] font-medium tracking-wider text-sky-100 uppercase">
+                PT IWIP • HSE
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="relative z-10 mt-5 flex justify-center">
+          <img
+            src="/k3-training-report.png"
+            alt="Ilustrasi Training dan Laporan K3"
+            className="h-44 w-auto object-contain drop-shadow-xl"
+          />
+        </div>
+
+        {/* Lengkungan Bawah Mobile */}
+        <svg
+          className="pointer-events-none absolute right-0 -bottom-px left-0 h-10 w-full text-[#F8FAFC]"
+          viewBox="0 0 1440 120"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path
+            fill="currentColor"
+            d="M0,32 C360,120 1080,0 1440,80 L1440,120 L0,120 Z"
+          />
+        </svg>
+      </div>
+
+      {/* PANEL KIRI DESKTOP DENGAN LENGKUNGAN ORGANIK */}
+      <div className="relative hidden w-[50%] flex-col justify-between overflow-hidden bg-[#F8FAFC] p-10 text-white lg:flex xl:p-14">
+        {/* Background Biru Melengkung Halus */}
+        <svg
+          className="pointer-events-none absolute inset-0 h-full w-full"
+          viewBox="0 0 800 1000"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id="iwipWaveGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#072852" />
+              <stop offset="50%" stopColor="#0055A8" />
+              <stop offset="100%" stopColor="#0082D6" />
+            </linearGradient>
+          </defs>
+          <path
+            fill="url(#iwipWaveGrad)"
+            d="M0,0 L650,0 C790,260 550,480 680,740 C745,870 710,950 640,1000 L0,1000 Z"
+          />
+        </svg>
+
+        {/* Aksen Dot Halus */}
         <div
-          className="pointer-events-none absolute inset-0 opacity-[0.08]"
+          className="pointer-events-none absolute inset-0 opacity-[0.07]"
           style={{
-            backgroundImage: "radial-gradient(circle, #ffffff 1px, transparent 1px)",
+            backgroundImage: "radial-gradient(circle, #ffffff 1.2px, transparent 1.2px)",
             backgroundSize: "24px 24px",
           }}
         />
 
-        {/* Header Brand */}
+        {/* Brand Header Kiri */}
         <div className="relative z-10 flex items-center gap-3.5">
           <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/15 text-sm font-bold tracking-wide text-white ring-1 ring-white/25 backdrop-blur-sm">
             IW
@@ -191,82 +238,50 @@ function Masuk() {
           </div>
         </div>
 
-        {/* Konten Utama Kiri */}
-        <div className="relative z-10 my-auto max-w-md space-y-6 py-10">
-          <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-medium text-sky-100 ring-1 ring-white/20 backdrop-blur-sm">
+        {/* Ilustrasi Training & Laporan K3 + Headline */}
+        <div className="relative z-10 my-auto max-w-lg space-y-5 pr-12">
+          <div className="inline-flex items-center gap-2 rounded-full bg-white/12 px-3.5 py-1.5 text-xs font-medium text-sky-100 ring-1 ring-white/20 backdrop-blur-sm">
             <ShieldCheck className="size-3.5 text-emerald-300" />
             Portal Trainer, Admin &amp; Supervisor
           </div>
 
-          <div className="space-y-3">
-            <h2 className="text-3xl font-bold tracking-tight text-white xl:text-4xl">
-              Pelaporan Kegiatan K3 Lebih Cepat &amp; Terukur
-            </h2>
-            <p className="text-sm leading-relaxed text-sky-100/85">
-              Catat aktivitas pengajaran harian, pantau realisasi materi keselamatan kerja, dan
-              kelola laporan kegiatan trainer dalam satu sistem terpadu.
-            </p>
-          </div>
+          <h2 className="text-3xl font-bold leading-tight tracking-tight text-white xl:text-4xl">
+            Pelaporan Training &amp; Kegiatan K3 Lebih Terukur
+          </h2>
 
-          <div className="space-y-3 pt-2">
-            <div className="flex items-start gap-3 rounded-xl bg-white/10 p-3.5 ring-1 ring-white/15 backdrop-blur-sm">
-              <ClipboardCheck className="mt-0.5 size-5 shrink-0 text-sky-200" />
-              <div>
-                <p className="text-sm font-semibold text-white">Terhubung Otomatis</p>
-                <p className="text-xs text-sky-100/80">
-                  Gunakan email kantor agar akun langsung tertaut dengan data trainer Anda.
-                </p>
-              </div>
-            </div>
+          <p className="max-w-md text-sm leading-relaxed text-sky-100/85">
+            Catat aktivitas pengajaran harian, pantau progres materi keselamatan kerja, dan
+            kelola laporan kinerja trainer secara terpusat.
+          </p>
 
-            <div className="flex items-start gap-3 rounded-xl bg-white/10 p-3.5 ring-1 ring-white/15 backdrop-blur-sm">
-              <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-300" />
-              <div>
-                <p className="text-sm font-semibold text-white">Monitoring Real-Time</p>
-                <p className="text-xs text-sky-100/80">
-                  Admin dan supervisor dapat meninjau progres laporan kegiatan secara langsung.
-                </p>
-              </div>
-            </div>
+          <div className="pt-2">
+            <img
+              src="/k3-training-report.png"
+              alt="Ilustrasi Training dan Laporan K3"
+              className="w-full max-w-[380px] object-contain drop-shadow-[0_20px_35px_rgba(0,0,0,0.28)]"
+            />
           </div>
         </div>
 
         {/* Footer Kiri */}
-        <p className="relative z-10 text-xs text-sky-200/75">
+        <p className="relative z-10 text-xs text-sky-100/75">
           © {new Date().getFullYear()} PT IWIP • Sistem Laporan Kegiatan Trainer K3
         </p>
       </div>
 
-      {/* Panel Kanan — Form Masuk / Daftar */}
-      <div className="relative flex flex-1 flex-col justify-center overflow-hidden px-4 py-10 sm:px-8">
-        {/* Glow halus untuk mobile/tablet */}
-        <div className="pointer-events-none absolute inset-0 lg:hidden">
-          <div className="absolute -top-36 -left-28 size-80 rounded-full bg-primary/15 blur-[100px]" />
-          <div className="absolute -right-28 -bottom-36 size-80 rounded-full bg-primary/10 blur-[100px]" />
-        </div>
-
-        <div className="relative mx-auto w-full max-w-[430px]">
-          {/* Header Brand Mobile */}
-          <div className="mb-6 flex items-center justify-center gap-3 lg:hidden">
-            <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary text-xs font-bold text-primary-foreground shadow-sm">
-              IW
-            </div>
-            <div>
-              <p className="text-sm font-semibold leading-tight">Laporan Kegiatan Trainer K3</p>
-              <p className="text-xs font-medium text-muted-foreground">PT IWIP</p>
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-border/70 bg-card/95 p-6 shadow-xl shadow-slate-950/5 backdrop-blur-md sm:p-8">
+      {/* PANEL KANAN — FORM MASUK / DAFTAR */}
+      <div className="relative flex flex-1 flex-col justify-center px-4 py-6 sm:px-8 lg:py-10">
+        <div className="mx-auto w-full max-w-[430px]">
+          <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xl shadow-slate-900/5 sm:p-8">
             {/* Tab Switcher Masuk / Daftar */}
-            <div className="mb-6 grid grid-cols-2 rounded-xl bg-muted p-1">
+            <div className="mb-6 grid grid-cols-2 rounded-xl bg-slate-100 p-1">
               <button
                 type="button"
                 onClick={() => switchMode("masuk")}
                 className={`rounded-lg py-2 text-sm font-medium transition-all ${
                   mode === "masuk"
-                    ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
+                    ? "bg-white text-slate-900 shadow-sm"
+                    : "text-slate-500 hover:text-slate-800"
                 }`}
               >
                 Masuk
@@ -276,8 +291,8 @@ function Masuk() {
                 onClick={() => switchMode("daftar")}
                 className={`rounded-lg py-2 text-sm font-medium transition-all ${
                   mode === "daftar"
-                    ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
+                    ? "bg-white text-slate-900 shadow-sm"
+                    : "text-slate-500 hover:text-slate-800"
                 }`}
               >
                 Daftar
@@ -285,10 +300,10 @@ function Masuk() {
             </div>
 
             <div className="space-y-1">
-              <h1 className="text-2xl font-bold tracking-tight">
+              <h1 className="text-2xl font-bold tracking-tight text-slate-900">
                 {mode === "masuk" ? "Selamat Datang" : "Buat Akun Baru"}
               </h1>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm text-slate-500">
                 Gunakan email kantor Anda agar otomatis tertaut ke data trainer.
               </p>
             </div>
@@ -298,10 +313,10 @@ function Masuk() {
                 <div className="space-y-1.5">
                   <Label htmlFor="nama">Nama lengkap</Label>
                   <div className="relative">
-                    <User className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                    <User className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
                     <Input
                       id="nama"
-                      className="h-11 pl-9"
+                      className="h-11 rounded-xl pl-9"
                       value={nama}
                       onChange={(e) => setNama(e.target.value)}
                       required
@@ -314,11 +329,11 @@ function Masuk() {
               <div className="space-y-1.5">
                 <Label htmlFor="email">Email</Label>
                 <div className="relative">
-                  <Mail className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                  <Mail className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
                   <Input
                     id="email"
                     type="email"
-                    className="h-11 pl-9"
+                    className="h-11 rounded-xl pl-9"
                     placeholder="nama@perusahaan.co.id"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -334,7 +349,7 @@ function Masuk() {
                   {mode === "masuk" && (
                     <Link
                       to="/lupa-password"
-                      className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+                      className="text-xs font-medium text-[#0069C0] underline-offset-4 hover:underline"
                     >
                       Lupa password?
                     </Link>
@@ -342,7 +357,7 @@ function Masuk() {
                 </div>
                 <PasswordInput
                   id="password"
-                  className="h-11"
+                  className="h-11 rounded-xl"
                   placeholder="Minimal 6 karakter"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -357,7 +372,7 @@ function Masuk() {
                   <Label htmlFor="konfirmasi">Konfirmasi kata sandi</Label>
                   <PasswordInput
                     id="konfirmasi"
-                    className="h-11"
+                    className="h-11 rounded-xl"
                     placeholder="Ulangi kata sandi"
                     value={konfirmasi}
                     onChange={(e) => setKonfirmasi(e.target.value)}
@@ -380,7 +395,7 @@ function Masuk() {
                         type="button"
                         size="sm"
                         variant="outline"
-                        className="mt-2 h-8 border-destructive/30 bg-background text-foreground"
+                        className="mt-2 h-8 border-destructive/30 bg-white text-slate-900"
                         onClick={() => switchMode("masuk")}
                       >
                         Login Sekarang
@@ -390,25 +405,30 @@ function Masuk() {
                 </div>
               )}
 
-              <Button type="submit" size="lg" className="h-11 w-full font-semibold" disabled={busy}>
+              <Button
+                type="submit"
+                size="lg"
+                className="h-11 w-full rounded-full bg-[#0069C0] font-semibold text-white hover:bg-[#0057A3]"
+                disabled={busy}
+              >
                 {busy && <Loader2 className="mr-2 size-4 animate-spin" />}
                 {busy ? "Memproses…" : mode === "masuk" ? "Masuk" : "Daftar Akun"}
               </Button>
             </form>
 
             <div className="my-5 flex items-center gap-3">
-              <span className="h-px flex-1 bg-border" />
-              <span className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
+              <span className="h-px flex-1 bg-slate-200" />
+              <span className="text-xs font-medium tracking-wider text-slate-400 uppercase">
                 atau
               </span>
-              <span className="h-px flex-1 bg-border" />
+              <span className="h-px flex-1 bg-slate-200" />
             </div>
 
             <Button
               type="button"
               variant="outline"
               size="lg"
-              className="h-11 w-full gap-2.5 font-medium"
+              className="h-11 w-full gap-2.5 rounded-full font-medium"
               onClick={masukGoogle}
               disabled={busy}
             >
@@ -416,11 +436,11 @@ function Masuk() {
               Lanjutkan dengan Google
             </Button>
 
-            <p className="mt-6 text-center text-sm text-muted-foreground">
+            <p className="mt-6 text-center text-sm text-slate-500">
               {mode === "masuk" ? "Belum punya akun?" : "Sudah punya akun?"}{" "}
               <button
                 type="button"
-                className="font-semibold text-primary underline-offset-4 hover:underline"
+                className="font-semibold text-[#0069C0] underline-offset-4 hover:underline"
                 onClick={() => switchMode(mode === "masuk" ? "daftar" : "masuk")}
               >
                 {mode === "masuk" ? "Daftar" : "Masuk"}
@@ -428,7 +448,7 @@ function Masuk() {
             </p>
           </div>
 
-          <p className="mt-4 text-center text-xs text-muted-foreground">
+          <p className="mt-4 text-center text-xs text-slate-500">
             Akun baru terdaftar sebagai Trainer. Peran Admin/Supervisor ditetapkan oleh pengelola
             sistem.
           </p>
